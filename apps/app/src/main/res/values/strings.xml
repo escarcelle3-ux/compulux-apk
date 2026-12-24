@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Compulux</string>
+    <string name="brand_compu">COMPU</string>
+    <string name="brand_lux">LUX</string>
+    <string name="printer_status">Aucune imprimante · branchez en USB (OTG)</string>
+    <string name="src_pdf">Fichier PDF</string>
+    <string name="src_text">Texte libre</string>
+    <string name="src_photo">Photo / Image</string>
+    <string name="print">Imprimer</string>
+</resources>

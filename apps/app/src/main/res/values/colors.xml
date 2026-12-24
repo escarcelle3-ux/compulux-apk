@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cpx_bg">#111722</color>
+    <color name="cpx_navy">#0A1A3A</color>
+    <color name="cpx_navy_line">#1D2B4D</color>
+    <color name="cpx_card">#1A2234</color>
+    <color name="cpx_card_border">#2A3A5E</color>
+    <color name="cpx_gold">#F5B301</color>
+    <color name="cpx_blue">#4C8DF5</color>
+    <color name="cpx_white">#FFFFFF</color>
+    <color name="cpx_text">#E8ECF4</color>
+    <color name="cpx_muted">#8F9BB3</color>
+    <color name="black">#000000</color>
+</resources>
