@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Compulux"
 include(":app")
+project(":app").projectDir = file("apps/app")
