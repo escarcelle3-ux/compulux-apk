@@ -28,7 +28,7 @@ class MainActivity : AppCompatActivity() {
                     if (granted && dev != null) {
                         if (printer.open(dev)) updateStatus()
                     } else {
-                        Toast.makeText(this@MainActivity, "Permission USB refusee", Toast.LENGTH_SHORT).show()
+                        toast("Permission USB refusee")
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> refreshPrinter()
@@ -64,7 +64,7 @@ class MainActivity : AppCompatActivity() {
         binding.cardPdf.setOnClickListener { soon("PDF") }
         binding.cardPhoto.setOnClickListener { soon("Photo") }
         binding.cardText.setOnClickListener { promptText() }
-        binding.btnPrint.setOnClickListener { printTest() }
+        binding.btnPrint.setOnClickListener { printTestPage() }
     }
 
     override fun onResume() {
@@ -100,22 +100,44 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun printTest() {
-        if (!printer.isOpen()) {
-            Toast.makeText(this, "Branchez une imprimante en USB (OTG)", Toast.LENGTH_SHORT).show()
-            refreshPrinter(); return
+    private fun requireConnected(): Boolean {
+        if (printer.isOpen()) return true
+        toast("Branchez une imprimante en USB (OTG)")
+        refreshPrinter()
+        return false
+    }
+
+    /** Impression image (raster) : marche en arabe, francais et melange. */
+    private fun printPage(text: String) {
+        toast("Impression en cours\u2026")
+        Thread {
+            val bmp = PageRenderer.renderText(text, 200)
+            val ok = printer.printBitmap(bmp, 200)
+            bmp.recycle()
+            runOnUiThread { toast(if (ok) "Envoye a l'imprimante \u2713" else "Echec de l'envoi") }
+        }.start()
+    }
+
+    private fun printTestPage() {
+        if (!requireConnected()) return
+        val name = printer.device?.productName ?: "USB"
+        val txt = buildString {
+            append("COMPULUX - Test d'impression OTG\n")
+            append("--------------------------------\n\n")
+            append("Francais : impression reussie.\n\n")
+            append("\u0627\u0644\u0639\u0631\u0628\u064A\u0629 : \u062A\u0645\u062A \u0627\u0644\u0637\u0628\u0627\u0639\u0629 \u0628\u0646\u062C\u0627\u062D\n")
+            append("\u0627\u062E\u062A\u0628\u0627\u0631 \u0627\u0644\u0637\u0628\u0627\u0639\u0629 \u0639\u0628\u0631 USB-OTG\n\n")
+            append("--------------------------------\n")
+            append("Imprimante : $name\n")
+            append("Mode : USB-OTG / image (raster)\n")
         }
-        val ok = printer.printTestPage()
-        Toast.makeText(this, if (ok) "Envoye a l'imprimante \u2713" else "Echec de l'envoi", Toast.LENGTH_SHORT).show()
+        printPage(txt)
     }
 
     private fun promptText() {
-        if (!printer.isOpen()) {
-            Toast.makeText(this, "Branchez une imprimante en USB (OTG)", Toast.LENGTH_SHORT).show()
-            refreshPrinter(); return
-        }
+        if (!requireConnected()) return
         val input = EditText(this).apply {
-            hint = "Votre texte a imprimer\u2026"
+            hint = "Votre texte a imprimer (arabe ou francais)\u2026"
             setLines(4)
         }
         AlertDialog.Builder(this)
@@ -123,16 +145,13 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Imprimer") { _, _ ->
                 val t = input.text.toString()
-                if (t.isNotBlank()) {
-                    val ok = printer.printText(t)
-                    Toast.makeText(this, if (ok) "Envoye \u2713" else "Echec", Toast.LENGTH_SHORT).show()
-                }
+                if (t.isNotBlank()) printPage(t)
             }
             .setNegativeButton("Annuler", null)
             .show()
     }
 
-    private fun soon(what: String) {
-        Toast.makeText(this, "$what \u2014 module suivant", Toast.LENGTH_SHORT).show()
-    }
+    private fun soon(what: String) = toast("$what \u2014 module suivant")
+
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 }
