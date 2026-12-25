@@ -5,12 +5,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.compulux.apk.databinding.ActivityMainBinding
 
@@ -18,6 +21,13 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var printer: UsbPrinter
+
+    private val pickPdf = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { printPdf(it) }
+    }
+    private val pickImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { printPhoto(it) }
+    }
 
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -61,8 +71,12 @@ class MainActivity : AppCompatActivity() {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(usbReceiver, filter)
 
-        binding.cardPdf.setOnClickListener { soon("PDF") }
-        binding.cardPhoto.setOnClickListener { soon("Photo") }
+        binding.cardPdf.setOnClickListener {
+            if (requireConnected()) pickPdf.launch(arrayOf("application/pdf"))
+        }
+        binding.cardPhoto.setOnClickListener {
+            if (requireConnected()) pickImage.launch(arrayOf("image/*"))
+        }
         binding.cardText.setOnClickListener { promptText() }
         binding.btnPrint.setOnClickListener { printTestPage() }
     }
@@ -107,15 +121,15 @@ class MainActivity : AppCompatActivity() {
         return false
     }
 
-    /** Impression image (raster) : marche en arabe, francais et melange. */
-    private fun printPage(text: String) {
-        toast("Impression en cours\u2026")
-        Thread {
-            val bmp = PageRenderer.renderText(text, 200)
-            val ok = printer.printBitmap(bmp, 200)
-            bmp.recycle()
-            runOnUiThread { toast(if (ok) "Envoye a l'imprimante \u2713" else "Echec de l'envoi") }
-        }.start()
+    // ---------- Impressions ----------
+
+    private fun printPages(pages: List<Bitmap>): Boolean {
+        var ok = pages.isNotEmpty()
+        for (b in pages) {
+            if (!printer.printBitmap(b, 200)) ok = false
+            b.recycle()
+        }
+        return ok
     }
 
     private fun printTestPage() {
@@ -131,7 +145,11 @@ class MainActivity : AppCompatActivity() {
             append("Imprimante : $name\n")
             append("Mode : USB-OTG / image (raster)\n")
         }
-        printPage(txt)
+        toast("Impression en cours\u2026")
+        Thread {
+            val ok = printPages(PageRenderer.renderTextPages(txt, 200))
+            runOnUiThread { toast(if (ok) "Envoye \u2713" else "Echec de l'envoi") }
+        }.start()
     }
 
     private fun promptText() {
@@ -145,13 +163,49 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Imprimer") { _, _ ->
                 val t = input.text.toString()
-                if (t.isNotBlank()) printPage(t)
+                if (t.isNotBlank()) {
+                    toast("Impression en cours\u2026")
+                    Thread {
+                        val ok = printPages(PageRenderer.renderTextPages(t, 200))
+                        runOnUiThread { toast(if (ok) "Envoye \u2713" else "Echec") }
+                    }.start()
+                }
             }
             .setNegativeButton("Annuler", null)
             .show()
     }
 
-    private fun soon(what: String) = toast("$what \u2014 module suivant")
+    private fun printPdf(uri: Uri) {
+        if (!requireConnected()) return
+        toast("Lecture du PDF\u2026")
+        Thread {
+            var ok = true
+            try {
+                val n = PageRenderer.forEachPdfPage(this, uri, 200) { bmp ->
+                    if (!printer.printBitmap(bmp, 200)) ok = false
+                }
+                if (n == 0) ok = false
+                runOnUiThread { toast(if (ok) "PDF envoye ($n page(s)) \u2713" else "Echec impression PDF") }
+            } catch (e: Exception) {
+                runOnUiThread { toast("Erreur PDF : ${e.message}") }
+            }
+        }.start()
+    }
+
+    private fun printPhoto(uri: Uri) {
+        if (!requireConnected()) return
+        toast("Preparation de la photo\u2026")
+        Thread {
+            try {
+                val bmp = PageRenderer.renderPhoto(this, uri, 200)
+                val ok = printer.printBitmap(bmp, 200)
+                bmp.recycle()
+                runOnUiThread { toast(if (ok) "Photo envoyee \u2713" else "Echec impression photo") }
+            } catch (e: Exception) {
+                runOnUiThread { toast("Erreur photo : ${e.message}") }
+            }
+        }.start()
+    }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 }
