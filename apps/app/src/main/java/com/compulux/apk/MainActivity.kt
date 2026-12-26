@@ -11,6 +11,7 @@ import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,6 +68,16 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         printer = UsbPrinter(this)
+
+        // Banniere d'essai : affiche les jours restants si licence d'essai.
+        val lic = Licensing.current(this)
+        if (lic != null && lic.plan == "trial") {
+            val d = Licensing.daysLeft(this, lic)
+            binding.trialBanner.visibility = View.VISIBLE
+            binding.tvTrial.text = "Version d'essai \u00B7 $d jour(s) restant(s)"
+        } else {
+            binding.trialBanner.visibility = View.GONE
+        }
 
         val filter = IntentFilter().apply {
             addAction(UsbPrinter.ACTION_USB_PERMISSION)
