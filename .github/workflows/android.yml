@@ -26,12 +26,22 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Decoder le keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "${{ runner.temp }}/compulux-release.jks"
+
+      - name: Build release APK (signe)
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/compulux-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Collect APK
         run: |
-          APK=$(find . -path '*/outputs/apk/debug/*-debug.apk' | head -1)
+          APK=$(find . -path '*/outputs/apk/release/*-release.apk' ! -name '*unsigned*' | head -1)
           echo "APK trouve: $APK"
           cp "$APK" Compulux.apk
 
