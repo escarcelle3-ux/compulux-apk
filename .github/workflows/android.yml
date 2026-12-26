@@ -41,9 +41,11 @@ jobs:
           name: Compulux-APK
           path: Compulux.apk
 
-      - name: Publish to Release
+      - name: Publier la derniere version
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Compulux APK (build ${{ github.run_number }})
+          tag_name: latest
+          name: Compulux APK (derniere version)
+          body: "Derniere version de Compulux APK (build ${{ github.run_number }})."
+          make_latest: true
           files: Compulux.apk
