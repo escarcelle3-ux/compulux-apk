@@ -8,4 +8,10 @@
     <string name="src_text">Texte libre</string>
     <string name="src_photo">Photo / Image</string>
     <string name="print">Imprimer</string>
+    <string name="splash_slogan">Gestion · Caisse · Restaurant · Stock</string>
+    <string name="splash_expr">La caisse intelligente de votre commerce</string>
+    <string name="phone1">07.78.87.24.96</string>
+    <string name="phone2">06.61.83.08.66</string>
+    <string name="splash_version">version 1.0 · Algérie</string>
+    <string name="continue_btn">Continuer</string>
 </resources>
