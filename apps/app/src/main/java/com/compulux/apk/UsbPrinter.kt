@@ -118,7 +118,11 @@ class UsbPrinter(private val context: Context) {
 
         esc("\u001BE")               // reset
         esc("\u001B&l0O")            // portrait
+        esc("\u001B&l0L")            // desactive le saut de perforation (evite pages parasites)
+        esc("\u001B&l0E")            // marge haute = 0
+        esc("\u001B&a0H")            // position horizontale 0
         esc("\u001B*t${dpi}R")       // resolution raster
+        esc("\u001B*r${w}S")         // largeur source du raster (en pixels) -- evite le charabia
         esc("\u001B*b0M")            // compression 0 (non compresse)
         esc("\u001B*r0A")            // debut graphiques raster (coin haut-gauche)
 
